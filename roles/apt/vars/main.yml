@@ -1,5 +1,6 @@
 pkgs:
   - bash-completion
+  - bat
   - cron
   - curl
   - fd-find
