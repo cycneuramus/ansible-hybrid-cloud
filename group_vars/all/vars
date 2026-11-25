@@ -1,11 +1,4 @@
-orchestrator: nomad
-protection: crowdsec
-container_engine: podman
-rclone_mode: mount
-storage: juicefs
 editor: neovim
-vagrant: false
-valkey_mode: container
 
 ansible_port: 4422
 ansible_user: "{{ vault_user }}"
@@ -17,16 +10,9 @@ host_ambi: "{{ vault_host_ambi }}"
 host_horreum: "{{ vault_host_horreum }}"
 leader_node: "apex"
 nas_node: "horreum"
-wireguard_endpoint_home: "{{ vault_wireguard_endpoint_home }}"
 wireguard_port: 51820
 domain: "{{ vault_domain }}"
 
 keepalived_vip: 192.168.1.200
 nas_mount_path: "/mnt/nas"
-s3_mount_path: "/mnt/s3"
-crypt_mount_path: "/mnt/crypt"
 jfs_mount_path: "/mnt/jfs"
-gluster_mount_path: "/mnt/gluster"
-gluster_brick_path: "{{ ansible_env.HOME }}/.local/share/gluster/brick1"
-gluster_brick_name: cld
-gluster_replica_count: 3

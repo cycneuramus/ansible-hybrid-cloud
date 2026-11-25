@@ -14,11 +14,6 @@
     group: root
     mode: "0644"
 
-- name: Install valkey for readiness checks
-  apt:
-    name: valkey
-    state: present
-
 - name: Enable JuiceFS mount service
   systemd:
     name: "juicefs.service"

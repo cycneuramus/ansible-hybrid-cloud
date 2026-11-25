@@ -49,14 +49,8 @@
       when: editor == "neovim"
       tags: neovim
 
-    - role: docker
-      become: true
-      when: container_engine == "docker"
-      tags: docker
-
     - role: podman
       become: true
-      when: container_engine == "podman"
       tags: podman
 
     - role: dirs
@@ -65,67 +59,13 @@
     - role: dotfiles
       tags: dotfiles
 
-    - role: rclone-install
-      tags: rclone-install
-
     - role: juicefs
       tags: juicefs
-      when: storage == "juicefs"
-
-    - role: rclone-docker-plugin
-      when:
-        - rclone_mode == "plugin"
-        - storage != "glusterfs"
-      tags: rclone-docker-plugin
-
-    - role: firewall
-      become: true
-      when:
-        - cluster_labels["datacenter"] != "eso"
-      tags:
-        - firewall
-        - security
-
-    - role: fail2ban
-      become: true
-      when:
-        - protection == "fail2ban"
-        - cluster_labels["ingress"] == "true"
-      tags:
-        - fail2ban
-        - security
-
-    - role: crowdsec
-      become: true
-      when:
-        - protection == "crowdsec"
-        - cluster_labels["datacenter"] != "eso"
-        - cluster_labels["ingress"] == "true"
-      tags:
-        - crowdsec
-        - security
 
     - role: wireguard
       become: true
       tags:
         - wireguard
-        - cluster
-
-    - role: syncthing
-      become: true
-      when:
-        - storage == "syncthing"
-      tags:
-        - syncthing
-        - cluster
-
-    - role: glusterfs
-      become: true
-      when:
-        - storage == "glusterfs"
-        - cluster_labels["gluster"] == "true"
-      tags:
-        - glusterfs
         - cluster
 
     - role: mounts
@@ -140,25 +80,8 @@
         - keepalived
         - cluster
 
-    - role: valkey
-      become: true
-      when:
-        - cluster_labels["datacenter"] == "eso"
-        - valkey_mode == "bare-metal"
-        - storage == "juicefs"
-      tags:
-        - valkey
-        - cluster
-
-    - role: swarm
-      when: orchestrator == "swarm"
-      tags:
-        - swarm
-        - cluster
-
     - role: nomad
       become: true
-      when: orchestrator == "nomad"
       tags:
         - nomad
         - cluster
