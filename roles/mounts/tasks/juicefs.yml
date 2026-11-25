@@ -1,5 +1,5 @@
 - name: Ensure JuiceFS mount directories
-  file:
+  ansible.builtin.file:
     path: "{{ jfs_mount_path }}"
     state: directory
     mode: "0775"
@@ -7,7 +7,7 @@
     group: "{{ ansible_user }}"
 
 - name: Deploy JuiceFS mount service
-  template:
+  ansible.builtin.template:
     src: "juicefs.service.j2"
     dest: "/etc/systemd/system/juicefs.service"
     owner: root
@@ -15,13 +15,13 @@
     mode: "0644"
 
 - name: Enable JuiceFS mount service
-  systemd:
+  ansible.builtin.systemd:
     name: "juicefs.service"
     enabled: true
     daemon_reload: true
 
 - name: Configure logrotate for JuiceFS
-  copy:
+  ansible.builtin.copy:
     src: "juicefs.log"
     dest: /etc/logrotate.d/juicefs
     owner: root

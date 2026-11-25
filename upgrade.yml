@@ -5,26 +5,26 @@
   tasks:
     - name: Set Nomad upgrade flag
       when: inventory_hostname == leader_node
-      command: nomad var put system/upgrade in_progress=true
+      ansible.builtin.command: nomad var put system/upgrade in_progress=true
       changed_when: true
 
     - name: Bring down Nomad jobs
       when: inventory_hostname == leader_node
       block:
         - name: Bring down services
-          command: nmgr down services
+          ansible.builtin.command: nmgr down services
           changed_when: true
 
         - name: Grace period for final writes
-          pause:
+          ansible.builtin.pause:
             seconds: 30
 
         - name: Bring down infra
-          command: nmgr -d down infra
+          ansible.builtin.command: nmgr -d down infra
           changed_when: true
 
         - name: Grace period for final writes
-          pause:
+          ansible.builtin.pause:
             seconds: 30
 
 - name: Stop jfs mount service
@@ -32,7 +32,7 @@
   become: true
   tasks:
     - name: Stop jfs mount service
-      service:
+      ansible.builtin.service:
         name: juicefs.service
         state: stopped
 
@@ -44,19 +44,19 @@
     reboot_timeout: 300
   tasks:
     - name: Upgrade all packages to the latest version
-      apt:
+      ansible.builtin.apt:
         update_cache: true
         upgrade: full
         autoremove: true
         purge: true
 
     - name: Reboot the server
-      reboot:
+      ansible.builtin.reboot:
         msg: "Rebooting the server after upgrade"
         reboot_timeout: "{{ reboot_timeout }}"
 
     - name: Wait for the server to come back online
-      wait_for_connection:
+      ansible.builtin.wait_for_connection:
         timeout: "{{ reboot_timeout }}"
 
 - name: Clear Nomad upgrade flag
@@ -64,5 +64,5 @@
   tasks:
     - name: Clear upgrade flag in Nomad
       when: inventory_hostname == leader_node
-      command: nomad var purge system/upgrade
+      ansible.builtin.command: nomad var purge system/upgrade
       changed_when: true

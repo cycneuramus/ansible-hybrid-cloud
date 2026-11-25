@@ -1,9 +1,8 @@
 - name: Check if dotfiles are deployed
-  command: git --git-dir="{{ local_dotfiles_repo }}" --work-tree=$HOME status
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/{{ dotfiles_local_repo }}"
   register: dotfiles_deployed
-  ignore_errors: true
-  changed_when: false
 
 - name: Deploy dotfiles
-  include_tasks: deploy.yml
-  when: dotfiles_deployed.failed
+  ansible.builtin.include_tasks: deploy.yml
+  when: not dotfiles_deployed.stat.exists

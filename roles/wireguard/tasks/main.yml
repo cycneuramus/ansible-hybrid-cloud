@@ -1,5 +1,5 @@
 - name: Allow ip forwarding
-  sysctl:
+  ansible.posix.sysctl:
     name: net.ipv4.ip_forward
     value: "1"
     sysctl_set: true
@@ -7,12 +7,12 @@
     reload: true
 
 - name: Install wireguard
-  apt:
+  ansible.builtin.apt:
     name: wireguard
     state: present
 
 - name: Generate wireguard keypair
-  shell: |
+  ansible.builtin.shell: |
     set -o pipefail
     wg genkey | tee /etc/wireguard/privatekey | wg pubkey | tee /etc/wireguard/publickey
   args:
@@ -20,17 +20,17 @@
     executable: /bin/bash
 
 - name: Register private key
-  slurp:
+  ansible.builtin.slurp:
     src: /etc/wireguard/privatekey
   register: wireguard_private_key
 
 - name: Register public key
-  slurp:
+  ansible.builtin.slurp:
     src: /etc/wireguard/publickey
   register: wireguard_public_key
 
 - name: Setup wg-mesh config
-  template:
+  ansible.builtin.template:
     src: wg-mesh.conf.j2
     dest: /etc/wireguard/wg-mesh.conf
     owner: root
@@ -38,14 +38,14 @@
     mode: "0600"
 
 - name: Disable and stop wg-mesh service
-  systemd:
+  ansible.builtin.systemd:
     name: wg-quick@wg-mesh.service
     state: stopped
     enabled: false
   changed_when: false
 
 - name: Enable and start wg-mesh service
-  systemd:
+  ansible.builtin.systemd:
     name: wg-quick@wg-mesh.service
     state: started
     enabled: true

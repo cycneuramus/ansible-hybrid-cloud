@@ -1,12 +1,12 @@
 - name: Determine Debian major version
-  set_fact:
-    debian_major_version: "{{ ansible_distribution_version.split('.')[0] }}"
+  ansible.builtin.set_fact:
+    podman_debian_major_version: "{{ ansible_distribution_version.split('.')[0] }}"
 
 - name: Use Podman repo for Debian 12
-  when: debian_major_version | int == 12
+  when: podman_debian_major_version | int == 12
   block:
     - name: Add GPG key for alvistack repository
-      get_url:
+      ansible.builtin.get_url:
         url: https://download.opensuse.org/repositories/home:alvistack/Debian_12/Release.key
         dest: /etc/apt/trusted.gpg.d/home_alvistack.asc
         owner: root
@@ -14,12 +14,12 @@
         mode: "0644"
 
     - name: Add alvistack repository
-      apt_repository:
+      ansible.builtin.apt_repository:
         repo: deb http://download.opensuse.org/repositories/home:/alvistack/Debian_{{ ansible_distribution_major_version }}/ /
         state: present
 
     - name: Install apt policy to choose only Podman packages from alvistack repository
-      copy:
+      ansible.builtin.copy:
         src: custom-repo
         dest: "/etc/apt/preferences.d/custom-repo"
         owner: root
@@ -27,7 +27,7 @@
         mode: "0644"
 
 - name: Install Podman packages
-  apt:
+  ansible.builtin.apt:
     update_cache: true
     name:
       - aardvark-dns
@@ -39,7 +39,7 @@
       - unbound
 
 - name: Create podman directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "{{ ansible_user }}"
@@ -49,55 +49,45 @@
     - "{{ ansible_env.HOME }}/.config/containers"
 
 - name: Install container configuration files
-  copy:
+  ansible.builtin.copy:
     src: "{{ item.src }}"
     dest: "{{ item.dest }}"
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "0644"
   with_items:
-    - {
-        src: "storage.conf",
-        dest: "/etc/containers/storage.conf",
-        owner: "root",
-        group: "root",
-      }
-    - {
-        src: "policy.json",
-        dest: "/etc/containers/policy.json",
-        owner: "root",
-        group: "root",
-      }
-    - {
-        src: "policy.json",
-        dest: "{{ ansible_env.HOME }}/.config/containers/policy.json",
-        owner: "{{ ansible_user }}",
-        group: "{{ ansible_user }}",
-      }
+    - src: "storage.conf"
+      dest: "/etc/containers/storage.conf"
+      owner: "root"
+      group: "root"
+    - src: "policy.json"
+      dest: "/etc/containers/policy.json"
+      owner: "root"
+      group: "root"
+    - src: "policy.json"
+      dest: "{{ ansible_env.HOME }}/.config/containers/policy.json"
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
 
 - name: Install container configuration templates
-  template:
+  ansible.builtin.template:
     src: "{{ item.src }}"
     dest: "{{ item.dest }}"
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "0644"
   with_items:
-    - {
-        src: "containers.conf.j2",
-        dest: "{{ ansible_env.HOME }}/.config/containers/containers.conf",
-        owner: "{{ ansible_user }}",
-        group: "{{ ansible_user }}",
-      }
-    - {
-        src: "unbound-pasta.conf.j2",
-        dest: "/etc/unbound/unbound.conf.d/pasta.conf",
-        owner: "root",
-        group: "root",
-      }
+    - src: "containers.conf.j2"
+      dest: "{{ ansible_env.HOME }}/.config/containers/containers.conf"
+      owner: "{{ ansible_user }}"
+      group: "{{ ansible_user }}"
+    - src: "unbound-pasta.conf.j2"
+      dest: "/etc/unbound/unbound.conf.d/pasta.conf"
+      owner: "root"
+      group: "root"
 
 - name: Allow rootless binding to privileged ports
-  sysctl:
+  ansible.posix.sysctl:
     name: net.ipv4.ip_unprivileged_port_start
     value: "22"
     state: present
@@ -106,7 +96,7 @@
     sysctl_file: /etc/sysctl.d/99-unpriv-ports.conf
 
 - name: Increase inotify watches
-  sysctl:
+  ansible.posix.sysctl:
     name: fs.inotify.max_user_watches
     value: 819200
     state: present
@@ -115,7 +105,7 @@
     sysctl_file: /etc/sysctl.d/99-inotify-watches.conf
 
 - name: Increase inotify instances
-  sysctl:
+  ansible.posix.sysctl:
     name: fs.inotify.max_user_instances
     value: 1024
     state: present
@@ -127,7 +117,7 @@
   when: podman_dri_acl_enabled
   block:
     - name: Ensure ACL tools are installed (setfacl/getfacl)
-      apt:
+      ansible.builtin.apt:
         name: acl
         state: present
         update_cache: false
@@ -160,33 +150,33 @@
     - name: Check if /dev/serial/by-id exists
       ansible.builtin.stat:
         path: /dev/serial/by-id
-      register: serial_byid_stat
+      register: podman_serial_byid_stat
 
     - name: Find Dresden Elektronik by-id symlinks
-      when: serial_byid_stat.stat.exists
+      when: podman_serial_byid_stat.stat.exists
       ansible.builtin.find:
         paths: /dev/serial/by-id
         patterns: "usb-dresden_elektronik*"
         file_type: any
-      register: dresden_symlinks
+      register: podman_dresden_symlinks
 
     - name: Resolve by-id symlinks to real device nodes
-      when: serial_byid_stat.stat.exists
+      when: podman_serial_byid_stat.stat.exists
       ansible.builtin.command:
         cmd: readlink -f "{{ item.path }}"
-      loop: "{{ dresden_symlinks.files | default([]) }}"
-      register: dresden_realpaths
+      loop: "{{ podman_dresden_symlinks.files | default([]) }}"
+      register: podman_dresden_realpaths
       changed_when: false
 
     - name: Apply ACL to resolved serial device nodes for target UID
-      when: serial_byid_stat.stat.exists
+      when: podman_serial_byid_stat.stat.exists
       ansible.posix.acl:
         path: "{{ item.stdout }}"
         entity: "{{ podman_dri_acl_uid }}"
         etype: user
         permissions: rw
         state: present
-      loop: "{{ dresden_realpaths.results | default([]) }}"
+      loop: "{{ podman_dresden_realpaths.results | default([]) }}"
 
     - name: Install udev rule for future render nodes
       ansible.builtin.template:
@@ -200,30 +190,30 @@
         - Trigger existing DRM devices
 
 - name: Enable systemd user lingering
-  command: "loginctl enable-linger {{ ansible_user }}"
+  ansible.builtin.command: "loginctl enable-linger {{ ansible_user }}"
   changed_when: false
 
 - name: Enable and start unbound
-  service:
+  ansible.builtin.service:
     name: unbound
     enabled: true
     state: started
 
 - name: Ensure unbound answers wildcard zone as expected
-  command: "dig @{{ unbound_listen_ip }} test.{{ domain }} A +short"
-  register: dig_out
+  ansible.builtin.command: "dig @{{ podman_unbound_listen_ip }} test.{{ domain }} A +short"
+  register: podman_dig_out
   changed_when: false
 
 - name: Assert wildcard override returns container internal host ip
-  assert:
+  ansible.builtin.assert:
     that:
-      - dig_out.stdout_lines | select('match', '^' ~ container_host_ip ~ '$') | list | length > 0
-    fail_msg: "unbound did not return {{ container_host_ip }} for test.{{ domain }} (unbound may need to be restarted)"
+      - podman_dig_out.stdout_lines | select('match', '^' ~ podman_container_host_ip ~ '$') | list | length > 0
+    fail_msg: "unbound did not return {{ podman_container_host_ip }} for test.{{ domain }} (unbound may need to be restarted)"
 
 - name: Enable and start Podman user socket
   become: true
   become_user: "{{ ansible_user }}"
-  systemd:
+  ansible.builtin.systemd:
     name: podman.socket
     enabled: true
     state: started
@@ -233,7 +223,7 @@
 
 - name: Enable and start Podman root socket
   # when: not podman_dri_acl_enabled
-  systemd:
+  ansible.builtin.systemd:
     name: podman.socket
     enabled: true
     state: started

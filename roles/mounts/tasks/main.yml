@@ -1,8 +1,8 @@
 - name: Configure nas mounts
-  include_tasks: nas.yml
+  ansible.builtin.include_tasks: nas.yml
   when:
     - cluster_labels["nas"] != "true"
     - cluster_labels["datacenter"] == "eso"
 
 - name: Configure JuiceFS mounts
-  include_tasks: juicefs.yml
+  ansible.builtin.include_tasks: juicefs.yml

@@ -1,5 +1,5 @@
 - name: Remove packages
-  apt:
+  ansible.builtin.apt:
     name:
       - cloud-init
       - snapd
@@ -10,14 +10,14 @@
 - name: Disable cloud-init
   block:
     - name: Populate service facts
-      service_facts:
+      ansible.builtin.service_facts:
 
     - name: Disable and stop all cloud-init services
-      service:
+      ansible.builtin.service:
         name: "{{ service }}"
         state: stopped
         enabled: false
-      loop: "{{ cloud_init_services }}"
+      loop: "{{ debloat_cloud_init_services }}"
       loop_control:
         loop_var: service
       when:
@@ -25,15 +25,15 @@
         - ansible_facts.services[service].status == 'enabled'
 
     - name: Check if /etc/cloud/ exists
-      stat:
+      ansible.builtin.stat:
         path: /etc/cloud
-      register: etc_cloud_folder
+      register: debloat_etc_cloud_folder
 
     - name: Generate /etc/cloud/cloud-init.disabled
-      copy:
+      ansible.builtin.copy:
         dest: /etc/cloud/cloud-init.disabled
         content: "Disabled by ansible\n"
         owner: root
         group: root
-        mode: 0644
-      when: etc_cloud_folder.stat.exists
+        mode: "0644"
+      when: debloat_etc_cloud_folder.stat.exists

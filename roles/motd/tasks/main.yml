@@ -1,11 +1,11 @@
 - name: Install dependencies
-  apt:
+  ansible.builtin.apt:
     name: python3-psutil
     state: present
     update_cache: true
 
 - name: Remove existing motd
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: absent
   loop:
@@ -13,17 +13,16 @@
     - /etc/update-motd.d
 
 - name: Ensure motd directory
-  file:
+  ansible.builtin.file:
     path: /etc/update-motd.d
     state: directory
     owner: root
     group: root
-    mode: 0600
-
+    mode: "0755"
 - name: Deploy motd
-  copy:
+  ansible.builtin.copy:
     src: 20-sysinfo
     dest: /etc/update-motd.d/20-sysinfo
     owner: root
     group: root
-    mode: 0755
+    mode: "0755"

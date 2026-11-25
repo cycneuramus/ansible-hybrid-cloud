@@ -1,4 +1,4 @@
 - name: Reload keepalived
-  service:
+  ansible.builtin.service:
     name: keepalived
     state: reloaded

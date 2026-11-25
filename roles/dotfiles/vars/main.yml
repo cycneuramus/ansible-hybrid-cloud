@@ -1,6 +1,6 @@
-local_dotfiles_repo: .local/repo/dots
-temp_repo: dots-tmp
-git_email: "{{ vault_git_email }}"
-git_username: "{{ vault_git_username }}"
-remote_dotfiles_repo: "{{ vault_remote_dotfiles_repo }}"
-transcrypt_pass: "{{ vault_transcrypt_pass }}"
+dotfiles_local_repo: .local/repo/dots
+dotfiles_temp_repo: dots-tmp
+dotfiles_git_email: "{{ vault_git_email }}"
+dotfiles_git_username: "{{ vault_git_username }}"
+dotfiles_remote_repo: "{{ vault_remote_dotfiles_repo }}"
+dotfiles_transcrypt_pass: "{{ vault_transcrypt_pass }}"

@@ -1,21 +1,22 @@
 - name: Ensure sudo is installed
-  apt:
+  ansible.builtin.apt:
     name: sudo
     state: present
 
 - name: Create new user
   block:
     - name: Add user
-      user:
+      ansible.builtin.user:
         name: "{{ new_user }}"
         password: "{{ new_user_pass }}"
         shell: /bin/bash
         groups:
           - sudo
         append: true
+      no_log: true
 
     - name: Upload ssh key
-      authorized_key:
+      ansible.posix.authorized_key:
         user: "{{ item }}"
         state: present
         key: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_ed25519.pub') }}"

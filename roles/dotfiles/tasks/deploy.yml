@@ -1,7 +1,7 @@
 - name: Ensure dependencies are installed
   become: true
-  apt:
-    update-cache: true
+  ansible.builtin.apt:
+    update_cache: true
     name:
       - bsdmainutils
       - git
@@ -9,57 +9,57 @@
 
 - name: Start from a clean slate
   become: true
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: absent
   loop:
-    - "{{ temp_repo }}"
+    - "{{ dotfiles_temp_repo }}"
     - .gitconfig
     - transcrypt
-    - "{{ local_dotfiles_repo }}"
+    - "{{ dotfiles_local_repo }}"
 
 - name: Ensure local repo's parent directory
-  file:
-    path: "{{ local_dotfiles_repo | dirname }}"
+  ansible.builtin.file:
+    path: "{{ dotfiles_local_repo | dirname }}"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     state: directory
-    mode: 0755
-
+    mode: "0755"
 - name: Clone dotfiles repo
-  git:
-    repo: "{{ remote_dotfiles_repo }}"
-    dest: "{{ temp_repo }}"
-    separate_git_dir: "{{ local_dotfiles_repo }}"
+  ansible.builtin.git:
+    repo: "{{ dotfiles_remote_repo }}"
+    dest: "{{ dotfiles_temp_repo }}"
+    separate_git_dir: "{{ dotfiles_local_repo }}"
     single_branch: true
     version: "{{ git_branch | default(leader_node) }}"
 
 - name: Clone transcrypt repo
-  git:
+  ansible.builtin.git:
     repo: https://github.com/elasticdog/transcrypt.git
     dest: transcrypt
     single_branch: true
     version: main
 
 - name: Workaround "dirty repo" complaints from transcrypt
-  shell: |
-    [ -d "{{ temp_repo }}" ] && git -C "{{ temp_repo }}" status > /dev/null
+  ansible.builtin.shell: |
+    [ -d "{{ dotfiles_temp_repo }}" ] && git -C "{{ dotfiles_temp_repo }}" status > /dev/null
   changed_when: false
 
 - name: Setup dotfiles encryption
-  shell: |
+  ansible.builtin.shell: |
     set -o pipefail
-    [ -d "{{ temp_repo }}" ] && cd "{{ temp_repo }}"
-    "$HOME"/transcrypt/transcrypt -y -c aes-256-cbc -p "{{ transcrypt_pass }}"
-  register: result
-  failed_when: "'successfully configured' not in result.stdout"
+    [ -d "{{ dotfiles_temp_repo }}" ] && cd "{{ dotfiles_temp_repo }}"
+    "$HOME"/transcrypt/transcrypt -y -c aes-256-cbc -p "{{ dotfiles_transcrypt_pass }}"
+  register: dotfiles_transcrypt_result
+  failed_when: "'successfully configured' not in dotfiles_transcrypt_result.stdout"
   changed_when: true
+  no_log: true
   args:
     executable: /bin/bash
 
 - name: Deploy dotfiles
-  synchronize:
-    src: "{{ ansible_env.HOME }}/{{ temp_repo }}/"
+  ansible.posix.synchronize:
+    src: "{{ ansible_env.HOME }}/{{ dotfiles_temp_repo }}/"
     dest: "{{ ansible_env.HOME }}/"
     recursive: true
     rsync_opts:
@@ -68,33 +68,33 @@
   delegate_to: "{{ inventory_hostname }}"
 
 - name: Don't show untracked files
-  git_config:
+  community.general.git_config:
     name: status.showUntrackedFiles
     value: "no"
     scope: global
 
 - name: Store git credentials
-  git_config:
+  community.general.git_config:
     name: credential.helper
     scope: global
     value: store
 
 - name: Set git username
-  git_config:
+  community.general.git_config:
     name: user.name
     scope: global
-    value: "{{ git_username }}"
+    value: "{{ dotfiles_git_username }}"
 
 - name: Set git email
-  git_config:
+  community.general.git_config:
     name: user.email
     scope: global
-    value: "{{ git_email }}"
+    value: "{{ dotfiles_git_email }}"
 
 - name: Clean up
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: absent
   loop:
     - transcrypt
-    - "{{ temp_repo }}"
+    - "{{ dotfiles_temp_repo }}"

@@ -1,10 +1,10 @@
 - name: Uninstall old neovim
-  apt:
+  ansible.builtin.apt:
     name: neovim
     state: absent
 
 - name: Install dependencies
-  apt:
+  ansible.builtin.apt:
     pkg:
       - gcc
       - python3-pynvim
@@ -12,25 +12,25 @@
     update_cache: true
 
 - name: Set Neovim target architecture
-  set_fact:
-    nvim_arch: >-
+  ansible.builtin.set_fact:
+    neovim_arch: >-
       {{ 'x86_64' if ansible_architecture == 'x86_64'
          else 'arm64' if ansible_architecture in ['aarch64', 'arm64']
          else 'unsupported' }}
 
 - name: Fail if unsupported architecture
-  fail:
+  ansible.builtin.fail:
     msg: "Unsupported architecture: {{ ansible_architecture }}"
-  when: nvim_arch == 'unsupported'
+  when: neovim_arch == 'unsupported'
 
 - name: Download nvim appimage
-  get_url:
-    url: https://github.com/neovim/neovim/releases/download/stable/nvim-linux-{{ nvim_arch | trim }}.appimage
+  ansible.builtin.get_url:
+    url: https://github.com/neovim/neovim/releases/download/stable/nvim-linux-{{ neovim_arch | trim }}.appimage
     dest: /tmp/nvim.appimage
     mode: "0775"
 
 - name: Install nvim
-  copy:
+  ansible.builtin.copy:
     src: /tmp/nvim.appimage
     dest: /usr/local/bin/nvim
     owner: root
@@ -39,7 +39,7 @@
     remote_src: true
 
 - name: Use nvim alternative
-  alternatives:
+  community.general.alternatives:
     name: "{{ item }}"
     path: /usr/local/bin/nvim
   loop:
@@ -48,9 +48,9 @@
     - editor
 
 - name: Sync local nvim config to remotes
-  copy:
+  ansible.builtin.copy:
     src: "{{ ansible_env.HOME }}/.config/nvim"
     dest: "{{ ansible_env.HOME }}/.config"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: 0755
+    mode: "0755"

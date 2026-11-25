@@ -1,9 +1,9 @@
 - name: Set hostname
-  hostname:
+  ansible.builtin.hostname:
     name: "{{ inventory_hostname }}"
 
 - name: Add to /etc/hosts
-  lineinfile:
+  ansible.builtin.lineinfile:
     path: /etc/hosts
     insertafter: ^127\.0\.0\.1\slocalhost
     line: 127.0.0.1 {{ inventory_hostname }}

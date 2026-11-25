@@ -1,26 +1,27 @@
 - name: Add GPG key
-  get_url:
+  ansible.builtin.get_url:
     url: https://apt.releases.hashicorp.com/gpg
     dest: /etc/apt/trusted.gpg.d/nomad.asc
     mode: "644"
 
 - name: Add Hashicorp repository
-  apt_repository:
+  ansible.builtin.apt_repository:
     repo: deb https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main
     state: present
 
 - name: Install nomad with podman plugin
-  apt:
+  ansible.builtin.apt:
     update_cache: true
     name:
       - nomad
       - nomad-driver-podman
 
 - name: Gather the service facts
-  service_facts:
+  ansible.builtin.service_facts:
 
 - name: Let Nomad garbage collect
-  command: nomad system gc
+  ansible.builtin.command: nomad system gc
+  changed_when: false
   when: "'nomad' in services and services['nomad'].status == 'running'"
 
 # - name: Stop nomad
@@ -35,7 +36,7 @@
 #     state: absent
 
 - name: Ensure nomad data directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: "{{ ansible_user }}"
@@ -47,25 +48,26 @@
     - "{{ nomad_data_dir }}/logs"
 
 - name: Create nomad service
-  template:
+  ansible.builtin.template:
     src: nomad.service.j2
     dest: /etc/systemd/system/nomad.service
     mode: "644"
 
 - name: Deploy config
-  template:
+  ansible.builtin.template:
     src: nomad.hcl.j2
     dest: "{{ nomad_data_dir }}/nomad.hcl"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: "644"
-  notify: restart nomad
+  notify: Restart nomad
 
 - name: Format config file
-  command: nomad fmt "{{ nomad_data_dir }}"/nomad.hcl
+  ansible.builtin.command: nomad fmt "{{ nomad_data_dir }}"/nomad.hcl
+  changed_when: false
 
 - name: Enable and start nomad service
-  systemd:
+  ansible.builtin.systemd:
     name: nomad
     enabled: true
     state: started
@@ -75,53 +77,53 @@
   when: inventory_hostname == leader_node
   block:
     - name: Set facts
-      set_fact:
-        nmgr_bin_dir: /home/{{ ansible_user }}/.local/bin
+      ansible.builtin.set_fact:
+        nomad_nmgr_bin_dir: /home/{{ ansible_user }}/.local/bin
 
     - name: Get latest release data from GitHub API
-      uri:
+      ansible.builtin.uri:
         url: https://api.github.com/repos/cycneuramus/nmgr/releases/latest
         return_content: true
-      register: release_data
+      register: nomad_release_data
 
     - name: Set latest tag fact
-      set_fact:
-        latest_tag: "{{ release_data.json.tag_name | regex_replace('^v', '') }}"
+      ansible.builtin.set_fact:
+        nomad_latest_tag: "{{ nomad_release_data.json.tag_name | regex_replace('^v', '') }}"
 
     - name: Check if nmgr binary exists
-      stat:
-        path: "{{ nmgr_bin_dir }}/nmgr"
-      register: nmgr_binary
+      ansible.builtin.stat:
+        path: "{{ nomad_nmgr_bin_dir }}/nmgr"
+      register: nomad_nmgr_binary
 
     - name: Get nmgr version string
-      command: nmgr --version
-      register: nmgr_version
+      ansible.builtin.command: nmgr --version
+      register: nomad_nmgr_version
       changed_when: false
       become: true
       become_user: "{{ ansible_user }}"
       environment:
-        PATH: "{{ nmgr_bin_dir }}:{{ ansible_env.PATH }}"
-      when: nmgr_binary.stat.exists
+        PATH: "{{ nomad_nmgr_bin_dir }}:{{ ansible_env.PATH }}"
+      when: nomad_nmgr_binary.stat.exists
 
     - name: Debug version
-      debug:
-        msg: "installed: {{ nmgr_version.stdout }}, latest = {{ latest_tag }}"
-      when: nmgr_binary.stat.exists and nmgr_version.rc == 0
+      ansible.builtin.debug:
+        msg: "installed: {{ nomad_nmgr_version.stdout }}, latest = {{ nomad_latest_tag }}"
+      when: nomad_nmgr_binary.stat.exists and nomad_nmgr_version.rc == 0
 
     - name: Fetch and unarchive nmgr binary
       become: true
       become_user: "{{ ansible_user }}"
-      get_url:
-        url: "https://github.com/cycneuramus/nmgr/releases/download/v{{ latest_tag }}/nmgr-{{ latest_tag }}-linux-{{ arch }}"
-        dest: "{{ nmgr_bin_dir }}/nmgr"
+      ansible.builtin.get_url:
+        url: "https://github.com/cycneuramus/nmgr/releases/download/v{{ nomad_latest_tag }}/nmgr-{{ nomad_latest_tag }}-linux-{{ arch }}"
+        dest: "{{ nomad_nmgr_bin_dir }}/nmgr"
         mode: "0775"
-      when: not nmgr_binary.stat.exists or (nmgr_version.stdout is version(latest_tag, '<'))
+      when: not nomad_nmgr_binary.stat.exists or (nomad_nmgr_version.stdout is version(nomad_latest_tag, '<'))
 
 - name: Create nomad-gate service
   when: inventory_hostname == leader_node
   block:
     - name: Deploy nomad-gate.sh
-      copy:
+      ansible.builtin.copy:
         src: nomad-gate.sh
         dest: "/home/{{ ansible_user }}/.local/bin/nomad-gate.sh"
         owner: "{{ ansible_user }}"
@@ -129,12 +131,12 @@
         mode: "0755"
 
     - name: Create nomad-gate service
-      template:
+      ansible.builtin.template:
         src: nomad-gate.service.j2
         dest: /etc/systemd/system/nomad-gate.service
         mode: "644"
 
     - name: Enable nomad-gate service
-      systemd:
+      ansible.builtin.systemd:
         name: nomad-gate
         enabled: true

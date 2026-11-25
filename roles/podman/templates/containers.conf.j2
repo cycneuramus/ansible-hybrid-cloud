@@ -23,11 +23,11 @@ env = [
 
 init_path = "/usr/bin/catatonit"
 
-host_containers_internal_ip = "{{ container_host_ip }}"
+host_containers_internal_ip = "{{ podman_container_host_ip }}"
 
 [network]
 default_rootless_network_cmd = "pasta"
-pasta_options=["--dns-host", "{{ unbound_listen_ip }}"]
+pasta_options=["--dns-host", "{{ podman_unbound_listen_ip }}"]
 
 [engine]
 conmon_env_vars = [

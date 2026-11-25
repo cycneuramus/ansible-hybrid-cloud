@@ -1,10 +1,10 @@
 - name: Ensure ssh daemon
-  service:
+  ansible.builtin.service:
     name: ssh
     state: started
 
 - name: Harden ssh config
-  lineinfile:
+  ansible.builtin.lineinfile:
     dest: /etc/ssh/sshd_config
     regexp: "{{ item.regexp }}"
     line: "{{ item.line }}"
@@ -19,7 +19,7 @@
       line: "Port {{ ssh_custom_port | default('22') }}"
 
 - name: Enable password auth on local networks
-  blockinfile:
+  ansible.builtin.blockinfile:
     path: /etc/ssh/sshd_config
     validate: "sshd -T -f %s"
     block: |
@@ -28,12 +28,12 @@
         PasswordAuthentication yes
 
 - name: Set up notification on untrusted IP ssh login
-  lineinfile:
+  ansible.builtin.lineinfile:
     dest: /etc/pam.d/sshd
     line: "session    optional     pam_exec.so /home/{{ ansible_user }}/bin/ssh-notify.sh"
   when: cluster_labels["datacenter"] != "eso"
 
 - name: Restart ssh daemon
-  service:
+  ansible.builtin.service:
     name: ssh
     state: restarted
