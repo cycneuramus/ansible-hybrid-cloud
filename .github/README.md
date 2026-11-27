@@ -36,10 +36,20 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### Bootstrap a new host
+
+A fresh host is only reachable as root. This playbook connects as `remote_user: root` and asks for the SSH password:
+
+```sh
+ansible-playbook -i inventory.yml bootstrap.yml --ask-pass
+```
+
+It creates `new_user`, uploads `~/.ssh/id_ed25519.pub` for both `new_user` and root, and supersedes any pre-existing user that holds the desired uid.
+
 ### Provision and deploy
 
 ```sh
-ansible-playbook -i inventory.yml main.yml
+ansible-playbook -i inventory.yml site.yml
 ```
 
 ### Upgrade

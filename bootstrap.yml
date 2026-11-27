@@ -1,0 +1,8 @@
+# ansible-playbook -i inventory.yml bootstrap.yml --ask-pass
+---
+- name: Bootstrap servers
+  hosts: all
+  remote_user: root
+  roles:
+    - role: user_create
+    - role: user_supersede

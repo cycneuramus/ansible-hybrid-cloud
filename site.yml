@@ -1,17 +1,6 @@
-# Initial provisioning with ssh password:
-# ansible-playbook main.yml --tags="user" -e "ansible_user=root" --ask-pass
-
 - name: Provision servers
   hosts: all
   roles:
-    - role: user_create
-      when: ansible_user != new_user
-      tags: user
-
-    - role: user_supersede
-      when: ansible_user != new_user
-      tags: user
-
     - role: cpu_epp
       become: true
       tags: cpu_epp
