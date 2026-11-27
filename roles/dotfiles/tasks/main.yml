@@ -1,6 +1,6 @@
 - name: Check if dotfiles are deployed
   ansible.builtin.stat:
-    path: "{{ ansible_env.HOME }}/{{ dotfiles_local_repo }}"
+    path: "{{ user_home }}/{{ dotfiles_local_repo }}"
   register: dotfiles_deployed
 
 - name: Deploy dotfiles

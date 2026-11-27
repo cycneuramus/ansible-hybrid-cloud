@@ -50,7 +50,7 @@
 - name: Sync local nvim config to remotes
   ansible.builtin.copy:
     src: "{{ neovim_config_src }}"
-    dest: "{{ ansible_env.HOME }}/.config"
+    dest: "{{ user_home }}/.config"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: "0755"

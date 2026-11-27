@@ -27,5 +27,5 @@
 - name: Set up notification on untrusted IP ssh login
   ansible.builtin.lineinfile:
     dest: /etc/pam.d/sshd
-    line: "session    optional     pam_exec.so /home/{{ ansible_user }}/bin/ssh-notify.sh"
+    line: "session    optional     pam_exec.so {{ user_home }}/bin/ssh-notify.sh"
   when: cluster_labels["datacenter"] != "eso"

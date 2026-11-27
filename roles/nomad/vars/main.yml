@@ -1,1 +1,1 @@
-nomad_data_dir: "{{ ansible_env.HOME }}/.local/share/nomad"
+nomad_data_dir: "{{ user_home }}/.local/share/nomad"

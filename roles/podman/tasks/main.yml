@@ -19,7 +19,7 @@
     group: "{{ ansible_user }}"
     mode: "755"
   with_items:
-    - "{{ ansible_env.HOME }}/.config/containers"
+    - "{{ user_home }}/.config/containers"
 
 - name: Install container configuration files
   ansible.builtin.copy:
@@ -38,7 +38,7 @@
       owner: "root"
       group: "root"
     - src: "policy.json"
-      dest: "{{ ansible_env.HOME }}/.config/containers/policy.json"
+      dest: "{{ user_home }}/.config/containers/policy.json"
       owner: "{{ ansible_user }}"
       group: "{{ ansible_user }}"
 
@@ -51,7 +51,7 @@
     mode: "0644"
   with_items:
     - src: "containers.conf.j2"
-      dest: "{{ ansible_env.HOME }}/.config/containers/containers.conf"
+      dest: "{{ user_home }}/.config/containers/containers.conf"
       owner: "{{ ansible_user }}"
       group: "{{ ansible_user }}"
 

@@ -59,7 +59,7 @@
   block:
     - name: Set facts
       ansible.builtin.set_fact:
-        nomad_nmgr_bin_dir: /home/{{ ansible_user }}/.local/bin
+        nomad_nmgr_bin_dir: "{{ user_home }}/.local/bin"
 
     - name: Get latest release data from GitHub API
       ansible.builtin.uri:
@@ -106,7 +106,7 @@
     - name: Deploy nomad-gate.sh
       ansible.builtin.copy:
         src: nomad-gate.sh
-        dest: "/home/{{ ansible_user }}/.local/bin/nomad-gate.sh"
+        dest: "{{ user_home }}/.local/bin/nomad-gate.sh"
         owner: "{{ ansible_user }}"
         group: "{{ ansible_user }}"
         mode: "0755"

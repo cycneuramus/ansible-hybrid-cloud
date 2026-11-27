@@ -59,8 +59,8 @@
 
 - name: Deploy dotfiles
   ansible.posix.synchronize:
-    src: "{{ ansible_env.HOME }}/{{ dotfiles_temp_repo }}/"
-    dest: "{{ ansible_env.HOME }}/"
+    src: "{{ user_home }}/{{ dotfiles_temp_repo }}/"
+    dest: "{{ user_home }}/"
     recursive: true
     rsync_opts:
       - "--verbose"
