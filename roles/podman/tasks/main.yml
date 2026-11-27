@@ -84,81 +84,6 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Enable ACL/udev management for /dev/dri/renderD*
-  when: podman_dri_acl_enabled
-  block:
-    - name: Ensure ACL tools are installed (setfacl/getfacl)
-      ansible.builtin.apt:
-        name: acl
-        state: present
-
-    - name: Check if /dev/dri exists
-      ansible.builtin.stat:
-        path: /dev/dri
-      register: podman_dri_stat
-
-    - name: Find existing render nodes
-      when:
-        - podman_dri_stat.stat.exists
-      ansible.builtin.find:
-        paths: /dev/dri
-        patterns: "renderD*"
-        file_type: any
-      register: podman_dri_nodes
-
-    - name: Apply ACL to existing render nodes for target UID
-      when:
-        - podman_dri_stat.stat.exists
-      ansible.posix.acl:
-        path: "{{ item.path }}"
-        entity: "{{ new_user_uid }}"
-        etype: user
-        permissions: rw
-        state: present
-      loop: "{{ podman_dri_nodes.files | default([]) }}"
-
-    - name: Check if /dev/serial/by-id exists
-      ansible.builtin.stat:
-        path: /dev/serial/by-id
-      register: podman_serial_byid_stat
-
-    - name: Find Dresden Elektronik by-id symlinks
-      when: podman_serial_byid_stat.stat.exists
-      ansible.builtin.find:
-        paths: /dev/serial/by-id
-        patterns: "usb-dresden_elektronik*"
-        file_type: any
-      register: podman_dresden_symlinks
-
-    - name: Resolve by-id symlinks to real device nodes
-      when: podman_serial_byid_stat.stat.exists
-      ansible.builtin.command:
-        cmd: readlink -f "{{ item.path }}"
-      loop: "{{ podman_dresden_symlinks.files | default([]) }}"
-      register: podman_dresden_realpaths
-      changed_when: false
-
-    - name: Apply ACL to resolved serial device nodes for target UID
-      when: podman_serial_byid_stat.stat.exists
-      ansible.posix.acl:
-        path: "{{ item.stdout }}"
-        entity: "{{ new_user_uid }}"
-        etype: user
-        permissions: rw
-        state: present
-      loop: "{{ podman_dresden_realpaths.results | default([]) }}"
-
-    - name: Install udev rule for future render nodes
-      ansible.builtin.template:
-        src: 99-dri-acl.rules.j2
-        dest: "/etc/udev/rules.d/99-dri-acl.rules"
-        owner: root
-        group: root
-        mode: "0644"
-      notify:
-        - Reload udev
-        - Trigger existing DRM devices
-
 - name: Enable systemd user lingering
   ansible.builtin.command: "loginctl enable-linger {{ ansible_user }}"
   args:
@@ -197,7 +122,6 @@
     XDG_RUNTIME_DIR: "/run/user/{{ new_user_uid }}"
 
 - name: Enable and start Podman root socket
-  # when: not podman_dri_acl_enabled
   ansible.builtin.systemd:
     name: podman.socket
     enabled: true

@@ -1,0 +1,80 @@
+- name: Manage device ACLs and udev rules
+  when: device_acl_enabled
+  block:
+    - name: Ensure ACL tools are installed (setfacl/getfacl)
+      ansible.builtin.apt:
+        name: acl
+        state: present
+
+    - name: Check if /dev/dri exists
+      ansible.builtin.stat:
+        path: /dev/dri
+      register: device_acl_dri_stat
+
+    - name: Find existing render nodes
+      when:
+        - device_acl_dri_stat.stat.exists
+      ansible.builtin.find:
+        paths: /dev/dri
+        patterns: "renderD*"
+        file_type: any
+      register: device_acl_dri_nodes
+
+    - name: Apply ACL to existing render nodes for target UID
+      when:
+        - device_acl_dri_stat.stat.exists
+      ansible.posix.acl:
+        path: "{{ item.path }}"
+        entity: "{{ new_user_uid }}"
+        etype: user
+        permissions: rw
+        state: present
+      loop: "{{ device_acl_dri_nodes.files | default([]) }}"
+
+    - name: Check if /dev/serial/by-id exists
+      ansible.builtin.stat:
+        path: /dev/serial/by-id
+      register: device_acl_serial_byid_stat
+
+    - name: Find Dresden Elektronik by-id symlinks
+      when: device_acl_serial_byid_stat.stat.exists
+      ansible.builtin.find:
+        paths: /dev/serial/by-id
+        patterns: "usb-dresden_elektronik*"
+        file_type: any
+      register: device_acl_dresden_symlinks
+
+    - name: Resolve by-id symlinks to real device nodes
+      when: device_acl_serial_byid_stat.stat.exists
+      ansible.builtin.command:
+        cmd: readlink -f "{{ item.path }}"
+      loop: "{{ device_acl_dresden_symlinks.files | default([]) }}"
+      register: device_acl_dresden_realpaths
+      changed_when: false
+
+    - name: Apply ACL to resolved serial device nodes for target UID
+      when: device_acl_serial_byid_stat.stat.exists
+      ansible.posix.acl:
+        path: "{{ item.stdout }}"
+        entity: "{{ new_user_uid }}"
+        etype: user
+        permissions: rw
+        state: present
+      loop: "{{ device_acl_dresden_realpaths.results | default([]) }}"
+
+    - name: Remove legacy DRI-only udev rule
+      ansible.builtin.file:
+        path: /etc/udev/rules.d/99-dri-acl.rules
+        state: absent
+
+    - name: Install udev rule for future render and serial devices
+      ansible.builtin.template:
+        src: 99-device-acl.rules.j2
+        dest: "/etc/udev/rules.d/99-device-acl.rules"
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Reload udev
+        - Trigger existing DRM devices
+        - Trigger existing TTY devices

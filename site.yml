@@ -49,6 +49,10 @@
       become: true
       tags: podman
 
+    - role: device_acl
+      become: true
+      tags: device_acl
+
     - role: dirs
       tags: dirs
 

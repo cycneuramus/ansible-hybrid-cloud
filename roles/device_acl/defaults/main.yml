@@ -1,0 +1,4 @@
+---
+# Grant the target UID rw access to GPU render nodes and serial devices so
+# rootless containers can use them.
+device_acl_enabled: true
