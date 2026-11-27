@@ -13,12 +13,16 @@
     owner: root
     group: root
     mode: "0644"
+  notify: daemon-reload
+
+# The mount is live; reload the unit definitions but never restart it here.
+- name: Apply the unit reload before enabling
+  ansible.builtin.meta: flush_handlers
 
 - name: Enable JuiceFS mount service
   ansible.builtin.systemd:
     name: "juicefs.service"
     enabled: true
-    daemon_reload: true
 
 - name: Configure logrotate for JuiceFS
   ansible.builtin.copy:

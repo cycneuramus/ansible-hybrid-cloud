@@ -12,15 +12,15 @@ Restart=on-failure
 RestartSec=5
 ExecStartPre=/usr/bin/bash -c 'for i in {1..300}; do valkey-cli -h {{ wireguard_ip }} -p 16379 ping &> /dev/null && exit 0; sleep 5; done; echo "valkey not ready" >&2; exit 1'
 ExecStart=/usr/local/bin/juicefs mount \
-	redis://{{ wireguard_ip }}:16379 \
-	--cache-size 512000 \
-	--writeback \
-	--no-usage-report \
+    redis://{{ wireguard_ip }}:16379 \
+    --cache-size {{ mounts_juicefs_cache_size }} \
+    --writeback \
+    --no-usage-report \
     --readdir-cache \
     --check-storage \
-	-o allow_other,user_id=1000,group_id=1000 \
-	{{ jfs_mount_path }}
+    -o allow_other,user_id={{ new_user_uid }},group_id={{ new_user_uid }} \
+    {{ jfs_mount_path }}
 ExecStop=/usr/local/bin/juicefs umount {{ jfs_mount_path }}
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

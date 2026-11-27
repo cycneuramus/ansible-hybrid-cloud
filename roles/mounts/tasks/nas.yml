@@ -6,6 +6,23 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
 
+# Unit names for path-based mounts must be the systemd-escaped Where= path,
+# otherwise systemd refuses to load (or map) the unit.
+- name: Derive nas unit name from the mount path
+  ansible.builtin.command: systemd-escape -p --suffix=mount {{ nas_mount_path }}
+  register: mounts_nas_escape
+  changed_when: false
+  check_mode: false
+
+- name: Assert the nas unit names match the mount path
+  ansible.builtin.assert:
+    that:
+      - mounts_nas_escape.stdout == 'mnt-nas.mount'
+    fail_msg: >-
+      nas_mount_path {{ nas_mount_path }} escapes to
+      {{ mounts_nas_escape.stdout }}, but this role deploys mnt-nas.mount;
+      rename the unit files and systemd task names together.
+
 - name: Deploy nas mount unit
   ansible.builtin.template:
     src: nas.mount.j2
@@ -13,6 +30,7 @@
     owner: root
     group: root
     mode: "0644"
+  notify: daemon-reload
 
 - name: Deploy nas automount unit
   ansible.builtin.template:
@@ -21,10 +39,10 @@
     owner: root
     group: root
     mode: "0644"
+  notify: daemon-reload
 
-- name: Reload systemd units
-  ansible.builtin.systemd:
-    daemon_reload: true
+- name: Apply the unit reload before enabling
+  ansible.builtin.meta: flush_handlers
 
 - name: Enable nas automount
   ansible.builtin.systemd:

@@ -1,0 +1,3 @@
+---
+# JuiceFS cache size in MiB, passed as --cache-size.
+mounts_juicefs_cache_size: 512000
