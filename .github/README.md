@@ -34,6 +34,7 @@ ______________________________________________________________________
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
 ```
 
 ### Bootstrap a new host
