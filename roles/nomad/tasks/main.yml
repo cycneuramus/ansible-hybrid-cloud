@@ -19,22 +19,6 @@
 - name: Gather the service facts
   ansible.builtin.service_facts:
 
-- name: Let Nomad garbage collect
-  ansible.builtin.command: nomad system gc
-  changed_when: false
-  when: "'nomad' in services and services['nomad'].status == 'running'"
-
-# - name: Stop nomad
-#   systemd:
-#     name: nomad
-#     state: stopped
-#     daemon_reload: true
-#
-# - name: Clean out previous configurations
-#   file:
-#     path: "{{ nomad_data_dir }}"
-#     state: absent
-
 - name: Ensure nomad data directories
   ansible.builtin.file:
     path: "{{ item }}"
