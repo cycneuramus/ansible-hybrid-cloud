@@ -1,1 +1,2 @@
+---
 nomad_data_dir: "{{ user_home }}/.local/share/nomad"

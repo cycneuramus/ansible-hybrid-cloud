@@ -1,3 +1,4 @@
+---
 apt_pkgs:
   - bash-completion
   - bat
