@@ -1,1 +1,5 @@
 profile: production
+
+exclude_paths:
+  # Plain variable file loaded via provisioner extra_vars, not a playbook.
+  - extensions/molecule/shared/vars.yml

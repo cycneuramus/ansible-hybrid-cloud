@@ -16,8 +16,8 @@
     state: directory
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: "755"
-  with_items:
+    mode: "0755"
+  loop:
     - "{{ user_home }}/.config/containers"
 
 - name: Install container configuration files
@@ -27,7 +27,7 @@
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "0644"
-  with_items:
+  loop:
     - src: "storage.conf"
       dest: "/etc/containers/storage.conf"
       owner: "root"
@@ -48,7 +48,7 @@
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "0644"
-  with_items:
+  loop:
     - src: "containers.conf.j2"
       dest: "{{ user_home }}/.config/containers/containers.conf"
       owner: "{{ ansible_user }}"

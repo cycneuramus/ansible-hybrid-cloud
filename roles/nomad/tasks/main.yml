@@ -49,7 +49,7 @@
     state: directory
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: "755"
+    mode: "0755"
   loop:
     - "{{ nomad_data_dir }}"
     - "{{ nomad_data_dir }}/plugins"
@@ -59,7 +59,7 @@
   ansible.builtin.template:
     src: nomad.service.j2
     dest: /etc/systemd/system/nomad.service
-    mode: "644"
+    mode: "0644"
 
 - name: Deploy config
   ansible.builtin.template:
@@ -67,7 +67,7 @@
     dest: "{{ nomad_data_dir }}/nomad.hcl"
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
-    mode: "644"
+    mode: "0644"
     validate: nomad config validate %s
   notify: Restart nomad
 
@@ -116,7 +116,7 @@
       ansible.builtin.template:
         src: nomad-gate.service.j2
         dest: /etc/systemd/system/nomad-gate.service
-        mode: "644"
+        mode: "0644"
 
     - name: Enable nomad-gate service
       ansible.builtin.systemd:
