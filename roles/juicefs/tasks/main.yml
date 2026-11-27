@@ -5,7 +5,7 @@
 
 - name: Get latest release data from GitHub API
   ansible.builtin.uri:
-    url: https://api.github.com/repos/juicedata/juicefs/releases/latest
+    url: "{{ juicefs_github_api_url }}/repos/juicedata/juicefs/releases/latest"
     return_content: true
   register: juicefs_release_data
 
@@ -40,7 +40,7 @@
 - name: Fetch and unarchive JuiceFS binary
   become: true
   ansible.builtin.unarchive:
-    src: "https://github.com/juicedata/juicefs/releases/download/v{{ juicefs_latest_tag }}/juicefs-{{ juicefs_latest_tag }}-linux-{{ arch }}.tar.gz"
+    src: "{{ juicefs_github_url }}/juicedata/juicefs/releases/download/v{{ juicefs_latest_tag }}/juicefs-{{ juicefs_latest_tag }}-linux-{{ arch }}.tar.gz"
     dest: "{{ juicefs_bin_dir }}"
     remote_src: true
     include:

@@ -35,10 +35,10 @@
 
 - name: Clone transcrypt repo
   ansible.builtin.git:
-    repo: https://github.com/elasticdog/transcrypt.git
+    repo: "{{ dotfiles_transcrypt_repo }}"
     dest: transcrypt
     single_branch: true
-    version: main
+    version: "{{ dotfiles_transcrypt_version }}"
 
 - name: Workaround "dirty repo" complaints from transcrypt
   ansible.builtin.shell: |
