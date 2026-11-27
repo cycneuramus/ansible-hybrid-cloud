@@ -4,13 +4,10 @@
     state: present
     update_cache: true
 
-- name: Remove existing motd
+- name: Remove static motd
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: /etc/motd
     state: absent
-  loop:
-    - /etc/motd
-    - /etc/update-motd.d
 
 - name: Ensure motd directory
   ansible.builtin.file:
@@ -19,6 +16,7 @@
     owner: root
     group: root
     mode: "0755"
+
 - name: Deploy motd
   ansible.builtin.copy:
     src: 20-sysinfo
@@ -26,3 +24,20 @@
     owner: root
     group: root
     mode: "0755"
+
+- name: Find motd scripts
+  ansible.builtin.find:
+    paths: /etc/update-motd.d
+    file_type: file
+  register: motd_scripts
+
+- name: Disable other motd scripts
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: "0644"
+  loop: >-
+    {{ motd_scripts.files
+       | rejectattr('path', 'equalto', '/etc/update-motd.d/20-sysinfo')
+       | list }}
+  loop_control:
+    label: "{{ item.path }}"
