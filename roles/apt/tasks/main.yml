@@ -1,4 +1,3 @@
 - name: Install packages
   ansible.builtin.apt:
     name: "{{ apt_pkgs }}"
-    update_cache: true

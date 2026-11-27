@@ -1,6 +1,5 @@
 - name: Install Podman packages
   ansible.builtin.apt:
-    update_cache: true
     name:
       - aardvark-dns
       - bind9-dnsutils
@@ -92,7 +91,6 @@
       ansible.builtin.apt:
         name: acl
         state: present
-        update_cache: false
 
     - name: Check if /dev/dri exists
       ansible.builtin.stat:

@@ -1,7 +1,6 @@
 - name: Ensure dependencies are installed
   become: true
   ansible.builtin.apt:
-    update_cache: true
     name:
       - bsdmainutils
       - git

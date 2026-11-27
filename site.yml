@@ -1,5 +1,12 @@
 - name: Provision servers
   hosts: all
+  pre_tasks:
+    - name: Update apt cache
+      become: true
+      tags: always
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
   roles:
     - role: cpu_epp
       become: true
@@ -8,6 +15,10 @@
     - role: debloat
       become: true
       tags: debloat
+
+    - role: apt
+      become: true
+      tags: apt
 
     - role: hostname
       become: true
@@ -28,10 +39,6 @@
     - role: motd
       become: true
       tags: motd
-
-    - role: apt
-      become: true
-      tags: apt
 
     - role: neovim
       become: true

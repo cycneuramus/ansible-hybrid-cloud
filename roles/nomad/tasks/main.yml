@@ -36,7 +36,6 @@
 
 - name: Install nomad with podman plugin
   ansible.builtin.apt:
-    update_cache: true
     name:
       - nomad
       - nomad-driver-podman

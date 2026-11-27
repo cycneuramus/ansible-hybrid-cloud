@@ -16,8 +16,6 @@ apt_pkgs:
   - ripgrep
   - rsync
   - sysstat
-  - unattended-upgrades
   - va-driver-all
   - valkey-tools
   - vim
-  - wireguard

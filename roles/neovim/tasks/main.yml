@@ -9,7 +9,6 @@
       - gcc
       - python3-pynvim
       - python3-venv
-    update_cache: true
 
 - name: Fail if unsupported architecture
   ansible.builtin.fail:
