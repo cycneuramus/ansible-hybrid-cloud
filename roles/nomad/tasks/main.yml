@@ -85,45 +85,22 @@
     - name: Set facts
       ansible.builtin.set_fact:
         nomad_nmgr_bin_dir: "{{ user_home }}/.local/bin"
+        nomad_nmgr_pkg: "/tmp/nmgr-{{ nmgr_version }}-linux-{{ arch }}"
 
-    - name: Get latest release data from GitHub API
-      ansible.builtin.uri:
-        url: https://api.github.com/repos/cycneuramus/nmgr/releases/latest
-        return_content: true
-      register: nomad_release_data
-
-    - name: Set latest tag fact
-      ansible.builtin.set_fact:
-        nomad_latest_tag: "{{ nomad_release_data.json.tag_name | regex_replace('^v', '') }}"
-
-    - name: Check if nmgr binary exists
-      ansible.builtin.stat:
-        path: "{{ nomad_nmgr_bin_dir }}/nmgr"
-      register: nomad_nmgr_binary
-
-    - name: Get nmgr version string
-      ansible.builtin.command: nmgr --version
-      register: nomad_nmgr_version
-      changed_when: false
-      become: true
-      become_user: "{{ ansible_user }}"
-      environment:
-        PATH: "{{ nomad_nmgr_bin_dir }}:{{ ansible_env.PATH }}"
-      when: nomad_nmgr_binary.stat.exists
-
-    - name: Debug version
-      ansible.builtin.debug:
-        msg: "installed: {{ nomad_nmgr_version.stdout }}, latest = {{ nomad_latest_tag }}"
-      when: nomad_nmgr_binary.stat.exists and nomad_nmgr_version.rc == 0
-
-    - name: Fetch and unarchive nmgr binary
-      become: true
-      become_user: "{{ ansible_user }}"
+    - name: Download pinned nmgr release
       ansible.builtin.get_url:
-        url: "https://github.com/cycneuramus/nmgr/releases/download/v{{ nomad_latest_tag }}/nmgr-{{ nomad_latest_tag }}-linux-{{ arch }}"
+        url: "https://github.com/cycneuramus/nmgr/releases/download/v{{ nmgr_version }}/nmgr-{{ nmgr_version }}-linux-{{ arch }}"
+        dest: "{{ nomad_nmgr_pkg }}"
+        mode: "0755"
+
+    - name: Install nmgr binary
+      become: true
+      become_user: "{{ ansible_user }}"
+      ansible.builtin.copy:
+        src: "{{ nomad_nmgr_pkg }}"
         dest: "{{ nomad_nmgr_bin_dir }}/nmgr"
+        remote_src: true
         mode: "0775"
-      when: not nomad_nmgr_binary.stat.exists or (nomad_nmgr_version.stdout is version(nomad_latest_tag, '<'))
 
 - name: Create nomad-gate service
   when: inventory_hostname == leader_node

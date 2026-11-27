@@ -1,5 +1,4 @@
 ---
-# Overridable endpoints so Molecule scenarios can point at a local mock
-# instead of the real GitHub API and release downloads.
-juicefs_github_api_url: https://api.github.com
+# Download base URL, overridable so Molecule scenarios can point at a local
+# mock release instead of GitHub.
 juicefs_github_url: https://github.com

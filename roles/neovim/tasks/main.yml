@@ -26,12 +26,12 @@
 - name: Download nvim appimage
   ansible.builtin.get_url:
     url: "{{ neovim_download_url }}/nvim-linux-{{ neovim_arch | trim }}.appimage"
-    dest: /tmp/nvim.appimage
+    dest: "/tmp/nvim-{{ neovim_version }}-linux-{{ neovim_arch | trim }}.appimage"
     mode: "0775"
 
 - name: Install nvim
   ansible.builtin.copy:
-    src: /tmp/nvim.appimage
+    src: "/tmp/nvim-{{ neovim_version }}-linux-{{ neovim_arch | trim }}.appimage"
     dest: /usr/local/bin/nvim
     owner: root
     group: root

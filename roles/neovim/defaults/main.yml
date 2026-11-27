@@ -1,7 +1,7 @@
 ---
-# Overridable download endpoint so Molecule scenarios can serve a stub
-# AppImage from the local mock server.
-neovim_download_url: https://github.com/neovim/neovim/releases/download/stable
+# Directory holding the pinned release assets, overridable so Molecule
+# scenarios can serve a stub AppImage from the local mock server.
+neovim_download_url: "https://github.com/neovim/neovim/releases/download/v{{ neovim_version }}"
 
 # The config is read from the controller. Using ansible_env.HOME here would
 # point at the remote home (or root's home under become) instead.
