@@ -1,3 +1,5 @@
+# Sets the Nomad gate system/upgrade and brings the cluster down,
+# so if this play dies midway, use: nomad var purge system/upgrade
 - name: Bring down Nomad jobs
   hosts: cluster_managers
   environment:
@@ -50,14 +52,16 @@
         autoremove: true
         purge: true
 
+    - name: Check whether a reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: upgrade_reboot_required
+
     - name: Reboot the server
+      when: upgrade_reboot_required.stat.exists
       ansible.builtin.reboot:
         msg: "Rebooting the server after upgrade"
         reboot_timeout: "{{ reboot_timeout }}"
-
-    - name: Wait for the server to come back online
-      ansible.builtin.wait_for_connection:
-        timeout: "{{ reboot_timeout }}"
 
 - name: Clear Nomad upgrade flag
   hosts: cluster_managers
