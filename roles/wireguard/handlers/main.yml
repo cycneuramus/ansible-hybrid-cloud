@@ -1,0 +1,5 @@
+- name: Reload wireguard
+  ansible.builtin.shell: wg syncconf wg-mesh <(wg-quick strip wg-mesh)
+  args:
+    executable: /bin/bash
+  changed_when: false
