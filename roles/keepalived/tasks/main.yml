@@ -19,6 +19,7 @@
     owner: root
     group: root
     mode: "0644"
+  diff: false
   notify: Reload keepalived
 
 - name: Enable and start keepalived

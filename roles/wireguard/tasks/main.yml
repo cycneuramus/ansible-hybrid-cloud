@@ -54,6 +54,7 @@
     owner: root
     group: root
     mode: "0600"
+  diff: false
   notify: Reload wireguard
 
 - name: Enable and start wg-mesh service
