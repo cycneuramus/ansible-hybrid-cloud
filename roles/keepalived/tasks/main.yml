@@ -26,4 +26,4 @@
   ansible.builtin.service:
     name: keepalived
     state: started
-    enabled: yes
+    enabled: true
