@@ -60,11 +60,8 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: "644"
+    validate: nomad config validate %s
   notify: Restart nomad
-
-- name: Format config file
-  ansible.builtin.command: nomad fmt "{{ nomad_data_dir }}"/nomad.hcl
-  changed_when: false
 
 - name: Enable and start nomad service
   ansible.builtin.systemd:
