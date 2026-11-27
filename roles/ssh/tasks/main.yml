@@ -3,37 +3,29 @@
     name: ssh
     state: started
 
-- name: Harden ssh config
-  ansible.builtin.lineinfile:
-    dest: /etc/ssh/sshd_config
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
-    state: present
-    validate: "sshd -T -f %s"
-  loop:
-    - regexp: "^PasswordAuthentication"
-      line: "PasswordAuthentication no"
-    - regexp: "^PermitRootLogin"
-      line: "PermitRootLogin no"
-    - regexp: "^Port"
-      line: "Port {{ ssh_custom_port | default('22') }}"
+- name: Read sshd_config
+  ansible.builtin.slurp:
+    src: /etc/ssh/sshd_config
+  register: ssh_sshd_config
 
-- name: Enable password auth on local networks
-  ansible.builtin.blockinfile:
-    path: /etc/ssh/sshd_config
-    validate: "sshd -T -f %s"
-    block: |
-      Match Address 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32
-        PermitRootLogin prohibit-password
-        PasswordAuthentication yes
+- name: Confirm sshd_config includes the drop-in directory
+  ansible.builtin.assert:
+    that:
+      - "'Include /etc/ssh/sshd_config.d/' in (ssh_sshd_config.content | b64decode)"
+    fail_msg: "/etc/ssh/sshd_config has no Include for /etc/ssh/sshd_config.d/; the hardening drop-in would be ignored."
+
+- name: Deploy sshd hardening drop-in
+  ansible.builtin.template:
+    src: 10-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: sshd -t -f %s
+  notify: Restart ssh
 
 - name: Set up notification on untrusted IP ssh login
   ansible.builtin.lineinfile:
     dest: /etc/pam.d/sshd
     line: "session    optional     pam_exec.so /home/{{ ansible_user }}/bin/ssh-notify.sh"
   when: cluster_labels["datacenter"] != "eso"
-
-- name: Restart ssh daemon
-  ansible.builtin.service:
-    name: ssh
-    state: restarted
