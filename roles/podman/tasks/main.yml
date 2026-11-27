@@ -3,6 +3,7 @@
     update_cache: true
     name:
       - aardvark-dns
+      - bind9-dnsutils
       - crun
       - netavark
       - passt
@@ -53,10 +54,15 @@
       dest: "{{ ansible_env.HOME }}/.config/containers/containers.conf"
       owner: "{{ ansible_user }}"
       group: "{{ ansible_user }}"
-    - src: "unbound-pasta.conf.j2"
-      dest: "/etc/unbound/unbound.conf.d/pasta.conf"
-      owner: "root"
-      group: "root"
+
+- name: Install unbound pasta config
+  ansible.builtin.template:
+    src: unbound-pasta.conf.j2
+    dest: /etc/unbound/unbound.conf.d/pasta.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart unbound
 
 - name: Allow rootless binding to privileged ports
   ansible.posix.sysctl:
@@ -170,6 +176,9 @@
     name: unbound
     enabled: true
     state: started
+
+- name: Apply pending handler changes before verifying unbound
+  ansible.builtin.meta: flush_handlers
 
 - name: Ensure unbound answers wildcard zone as expected
   ansible.builtin.command: "dig @{{ podman_unbound_listen_ip }} test.{{ domain }} A +short"

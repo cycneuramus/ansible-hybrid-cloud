@@ -9,3 +9,8 @@
 - name: Trigger existing TTY devices
   ansible.builtin.command: udevadm trigger --subsystem-match=tty --action=add
   changed_when: false
+
+- name: Restart unbound
+  ansible.builtin.service:
+    name: unbound
+    state: restarted
