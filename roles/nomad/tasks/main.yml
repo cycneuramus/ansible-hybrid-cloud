@@ -1,12 +1,37 @@
-- name: Add GPG key
+- name: Remove legacy Hashicorp apt key and source
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/trusted.gpg.d/nomad.asc
+    - /etc/apt/sources.list.d/apt_releases_hashicorp_com.list
+
+- name: Ensure apt keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Add Hashicorp signing key
   ansible.builtin.get_url:
     url: https://apt.releases.hashicorp.com/gpg
-    dest: /etc/apt/trusted.gpg.d/nomad.asc
-    mode: "644"
+    dest: /etc/apt/keyrings/hashicorp.asc
+    owner: root
+    group: root
+    mode: "0644"
 
 - name: Add Hashicorp repository
-  ansible.builtin.apt_repository:
-    repo: deb https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main
+  ansible.builtin.deb822_repository:
+    name: hashicorp
+    types:
+      - deb
+    uris: https://apt.releases.hashicorp.com
+    suites: "{{ ansible_distribution_release }}"
+    components:
+      - main
+    signed_by: /etc/apt/keyrings/hashicorp.asc
     state: present
 
 - name: Install nomad with podman plugin
