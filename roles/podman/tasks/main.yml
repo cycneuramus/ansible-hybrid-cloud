@@ -64,32 +64,26 @@
     mode: "0644"
   notify: Restart unbound
 
-- name: Allow rootless binding to privileged ports
+- name: Tune kernel parameters for containers
   ansible.posix.sysctl:
-    name: net.ipv4.ip_unprivileged_port_start
-    value: "22"
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
     state: present
     sysctl_set: true
     reload: true
-    sysctl_file: /etc/sysctl.d/99-unpriv-ports.conf
-
-- name: Increase inotify watches
-  ansible.posix.sysctl:
-    name: fs.inotify.max_user_watches
-    value: 819200
-    state: present
-    sysctl_set: true
-    reload: true
-    sysctl_file: /etc/sysctl.d/99-inotify-watches.conf
-
-- name: Increase inotify instances
-  ansible.posix.sysctl:
-    name: fs.inotify.max_user_instances
-    value: 1024
-    state: present
-    sysctl_set: true
-    reload: true
-    sysctl_file: /etc/sysctl.d/99-inotify-instances.conf
+    sysctl_file: "{{ item.file }}"
+  loop:
+    - name: net.ipv4.ip_unprivileged_port_start
+      value: "22"
+      file: /etc/sysctl.d/99-unpriv-ports.conf
+    - name: fs.inotify.max_user_watches
+      value: "819200"
+      file: /etc/sysctl.d/99-inotify-watches.conf
+    - name: fs.inotify.max_user_instances
+      value: "1024"
+      file: /etc/sysctl.d/99-inotify-instances.conf
+  loop_control:
+    label: "{{ item.name }}"
 
 - name: Enable ACL/udev management for /dev/dri/renderD*
   when: podman_dri_acl_enabled
@@ -119,7 +113,7 @@
         - podman_dri_stat.stat.exists
       ansible.posix.acl:
         path: "{{ item.path }}"
-        entity: "{{ podman_dri_acl_uid }}"
+        entity: "{{ new_user_uid }}"
         etype: user
         permissions: rw
         state: present
@@ -150,7 +144,7 @@
       when: podman_serial_byid_stat.stat.exists
       ansible.posix.acl:
         path: "{{ item.stdout }}"
-        entity: "{{ podman_dri_acl_uid }}"
+        entity: "{{ new_user_uid }}"
         etype: user
         permissions: rw
         state: present
@@ -169,6 +163,8 @@
 
 - name: Enable systemd user lingering
   ansible.builtin.command: "loginctl enable-linger {{ ansible_user }}"
+  args:
+    creates: "/var/lib/systemd/linger/{{ ansible_user }}"
   changed_when: false
 
 - name: Enable and start unbound
