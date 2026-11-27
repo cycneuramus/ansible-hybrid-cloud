@@ -32,10 +32,20 @@
     src: /etc/wireguard/privatekey
   register: wireguard_private_key
 
-- name: Register public key
+- name: Gather public keys from all peers
   ansible.builtin.slurp:
     src: /etc/wireguard/publickey
-  register: wireguard_public_key
+  delegate_to: "{{ item }}"
+  become: true
+  loop: "{{ groups['servers'] }}"
+  register: wireguard_public_keys
+
+- name: Expose peer public keys as host facts
+  ansible.builtin.set_fact:
+    wireguard_public_key: "{{ item }}"
+  delegate_to: "{{ item.item }}"
+  delegate_facts: true
+  loop: "{{ wireguard_public_keys.results }}"
 
 - name: Setup wg-mesh config
   ansible.builtin.template:
