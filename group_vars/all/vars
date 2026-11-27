@@ -2,6 +2,7 @@ editor: neovim
 
 ansible_port: 4422
 ansible_user: "{{ vault_user }}"
+user_home: "/home/{{ ansible_user }}"
 new_user: "{{ vault_new_user }}"
 new_user_uid: "{{ vault_new_user_uid }}"
 new_user_pass: "{{ vault_new_user_pass }}"
