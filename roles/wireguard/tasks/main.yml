@@ -14,10 +14,18 @@
 - name: Generate wireguard keypair
   ansible.builtin.shell: |
     set -o pipefail
+    umask 077
     wg genkey | tee /etc/wireguard/privatekey | wg pubkey | tee /etc/wireguard/publickey
   args:
     creates: /etc/wireguard/privatekey
     executable: /bin/bash
+
+- name: Restrict private key permissions
+  ansible.builtin.file:
+    path: /etc/wireguard/privatekey
+    owner: root
+    group: root
+    mode: "0600"
 
 - name: Register private key
   ansible.builtin.slurp:

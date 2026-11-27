@@ -1,0 +1,8 @@
+---
+# Overridable download endpoint so Molecule scenarios can serve a stub
+# AppImage from the local mock server.
+neovim_download_url: https://github.com/neovim/neovim/releases/download/stable
+
+# The config is read from the controller. Using ansible_env.HOME here would
+# point at the remote home (or root's home under become) instead.
+neovim_config_src: "{{ lookup('env', 'HOME') }}/.config/nvim"

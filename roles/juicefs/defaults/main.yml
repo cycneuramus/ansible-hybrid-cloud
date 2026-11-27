@@ -1,0 +1,5 @@
+---
+# Overridable endpoints so Molecule scenarios can point at a local mock
+# instead of the real GitHub API and release downloads.
+juicefs_github_api_url: https://api.github.com
+juicefs_github_url: https://github.com

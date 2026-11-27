@@ -1,0 +1,11 @@
+---
+dotfiles_local_repo: .local/repo/dots
+dotfiles_temp_repo: dots-tmp
+dotfiles_git_email: "{{ vault_git_email }}"
+dotfiles_git_username: "{{ vault_git_username }}"
+dotfiles_remote_repo: "{{ vault_remote_dotfiles_repo }}"
+dotfiles_transcrypt_pass: "{{ vault_transcrypt_pass }}"
+
+# Pinned transcrypt source; Molecule points this at a local fixture repo.
+dotfiles_transcrypt_repo: https://github.com/elasticdog/transcrypt.git
+dotfiles_transcrypt_version: v2.3.2

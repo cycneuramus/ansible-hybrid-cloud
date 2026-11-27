@@ -1,0 +1,3 @@
+---
+# Overridable so Molecule can point at a writable fake cpufreq tree.
+cpu_epp_preference_path: /sys/devices/system/cpu/cpufreq/policy*/energy_performance_preference
