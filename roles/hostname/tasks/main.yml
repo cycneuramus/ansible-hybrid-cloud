@@ -5,5 +5,6 @@
 - name: Add to /etc/hosts
   ansible.builtin.lineinfile:
     path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
     insertafter: ^127\.0\.0\.1\slocalhost
-    line: 127.0.0.1 {{ inventory_hostname }}
+    line: "127.0.1.1 {{ inventory_hostname }}"
