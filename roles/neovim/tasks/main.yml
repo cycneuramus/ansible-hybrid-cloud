@@ -9,6 +9,7 @@
       - gcc
       - python3-pynvim
       - python3-venv
+      - tree-sitter-cli
 
 - name: Fail if unsupported architecture
   ansible.builtin.fail:
