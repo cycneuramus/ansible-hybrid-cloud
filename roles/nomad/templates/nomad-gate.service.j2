@@ -2,17 +2,21 @@
 Description=Nomad cold-boot gate
 Wants=nomad.service network-online.target
 After=nomad.service network-online.target
+# Restarts count as starts. Without this, the default (5 per 10s) never trips
+# with RestartSec=30, so a persistent failure would loop forever.
+StartLimitIntervalSec=1h
+StartLimitBurst=3
 
 [Service]
-Type=oneshot
+Type=simple
 User={{ ansible_user }}
 Group={{ ansible_user }}
 WorkingDirectory={{ user_home }}
 Environment=PATH={{ user_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 ExecStart={{ user_home }}/.local/bin/nomad-gate.sh
-TimeoutStartSec=15min
 RemainAfterExit=yes
+Restart=on-failure
+RestartSec=30
 
 [Install]
 WantedBy=multi-user.target
-

@@ -1,76 +1,178 @@
-# Sets the Nomad gate system/upgrade and brings the cluster down,
-# so if this play dies midway, use: nomad var purge system/upgrade
-- name: Bring down Nomad jobs
-  hosts: cluster_managers
-  environment:
-    PATH: "{{ ansible_env.HOME }}/bin:{{ ansible_env.HOME }}/.local/bin:{{ ansible_env.PATH }}"
-  tasks:
-    - name: Set Nomad upgrade flag
-      when: inventory_hostname == leader_node
-      ansible.builtin.command: nomad var put system/upgrade in_progress=true
-      changed_when: true
+# This upgrade playbook uses the Nomad var system/upgrade as a gate: nomad-gate.service
+# won't let jobs start while the var exists. It is set before anything is stopped and
+# purged only after every node is upgraded, rebooted and ready.
 
-    - name: Bring down Nomad jobs
+# Recovery if this playbook dies midway:
+#   1. nomad var purge system/upgrade
+#   2. on every node where it is stopped: systemctl start --no-block juicefs.service
+#   3. on the leader (if not already rebooted): systemctl restart nomad-gate.service
+
+- name: Pre-flight and pre-download
+  hosts: all
+  any_errors_fatal: true
+  environment: &nomad_env # anchor; reused below as *nomad_env
+    PATH: "{{ ansible_env.HOME }}/bin:{{ ansible_env.HOME }}/.local/bin:{{ ansible_env.PATH }}"
+    NOMAD_ADDR: "http://192.168.1.200:4646"
+  tasks:
+    - name: Look for an existing upgrade flag
+      when: inventory_hostname == leader_node
+      ansible.builtin.command: nomad var get -item=in_progress system/upgrade
+      register: upgrade_flag
+      failed_when: false
+      changed_when: false
+
+    - name: Refuse to start if a previous run left the flag set
+      when: inventory_hostname == leader_node
+      ansible.builtin.assert:
+        that: upgrade_flag.rc != 0
+        fail_msg: system/upgrade is already set; see the recovery steps at the top of this file
+
+    # Pre-download updates with cluster still up to reduce downtime
+    - name: Pre-download upgrade packages (installs nothing)
+      become: true
+      ansible.builtin.command: apt-get --yes --download-only -o DPkg::Lock::Timeout=120 dist-upgrade # noqa: command-instead-of-module
+      changed_when: false
+
+- name: Stop services
+  hosts: cluster_managers
+  any_errors_fatal: true
+  environment: *nomad_env
+  tasks:
+    - name: Stop services and wait for them to finish
       when: inventory_hostname == leader_node
       block:
+        - name: Set Nomad upgrade flag
+          ansible.builtin.command: nomad var put system/upgrade in_progress=true
+          changed_when: true
+
         - name: Bring down services
           ansible.builtin.command: nmgr down services
           changed_when: true
 
-        - name: Grace period for final writes
-          ansible.builtin.pause:
-            seconds: 30
+          # "Told to stop but still running" = allocations still shutting down
+        - name: Wait until no allocation is still stopping
+          ansible.builtin.command: nomad operator api -X GET -filter 'ClientStatus == "running" and DesiredStatus == "stop"' /v1/allocations
+          register: stopping_allocs
+          until: stopping_allocs.rc == 0 and (stopping_allocs.stdout | from_json | length == 0)
+          retries: 30
+          delay: 5
+          changed_when: false
 
-        - name: Bring down infra
-          ansible.builtin.command: nmgr -d down infra
-          changed_when: true
-
-        - name: Grace period for final writes
-          ansible.builtin.pause:
-            seconds: 30
-
-- name: Stop jfs mount service
+# Unmount juicefs with valkey (metadata) and garage (data) still up
+# since pending writes will flush to them
+- name: Stop JuiceFS mounts
   hosts: all
   become: true
+  any_errors_fatal: true
   tasks:
     - name: Stop jfs mount service
       ansible.builtin.service:
         name: juicefs.service
         state: stopped
 
-- name: Upgrade nodes one at a time
+    - name: Confirm jfs is unmounted
+      ansible.builtin.command: mountpoint -q {{ jfs_mount_path }}
+      register: jfs_mounted
+      failed_when: jfs_mounted.rc == 0
+      changed_when: false
+
+- name: Stop infra
+  hosts: cluster_managers
+  any_errors_fatal: true
+  environment: *nomad_env
+  tasks:
+    - name: Stop infra and wait for it to finish
+      when: inventory_hostname == leader_node
+      block:
+        - name: Bring down infra
+          ansible.builtin.command: nmgr -d down infra
+          changed_when: true
+
+        - name: Wait until no allocation is still stopping
+          ansible.builtin.command: nomad operator api -X GET -filter 'ClientStatus == "running" and DesiredStatus == "stop"' /v1/allocations
+          register: stopping_allocs
+          until: stopping_allocs.rc == 0 and (stopping_allocs.stdout | from_json | length == 0)
+          retries: 30
+          delay: 5
+          changed_when: false
+
+# serial [1, "100%"] = one server first, then all the others at once,
+# since we want to abort the play on failures
+- name: Upgrade and reboot nodes
   hosts: all
-  serial: 1
+  serial: [1, "100%"]
+  any_errors_fatal: true
   become: true
   vars:
     reboot_timeout: 300
-  pre_tasks:
-    - name: Update apt cache
-      ansible.builtin.apt:
-        update_cache: true
-        cache_valid_time: 3600
   tasks:
+    # NEEDRESTART_SUSPEND stops needrestart from restarting
+    # services mid-upgrade since the reboot makes it pointless
     - name: Upgrade all packages to the latest version
       ansible.builtin.apt:
         upgrade: full
         autoremove: true
         purge: true
-
-    - name: Check whether a reboot is required
-      ansible.builtin.stat:
-        path: /var/run/reboot-required
-      register: upgrade_reboot_required
+        lock_timeout: 120
+      environment:
+        NEEDRESTART_SUSPEND: "1"
 
     - name: Reboot the server
-      when: upgrade_reboot_required.stat.exists
       ansible.builtin.reboot:
         msg: "Rebooting the server after upgrade"
         reboot_timeout: "{{ reboot_timeout }}"
 
-- name: Clear Nomad upgrade flag
+- name: Release the gate
   hosts: cluster_managers
+  any_errors_fatal: true
+  environment: *nomad_env
   tasks:
-    - name: Clear upgrade flag in Nomad
+    - name: Wait for nodes, then clear the flag
       when: inventory_hostname == leader_node
-      ansible.builtin.command: nomad var purge system/upgrade
-      changed_when: true
+      block:
+        # Don't start jobs on a partial cluster
+        - name: Wait until every node is ready
+          ansible.builtin.command: nomad operator api -X GET -filter 'Status == "ready"' /v1/nodes
+          register: ready_nodes
+          until: ready_nodes.rc == 0 and (ready_nodes.stdout | from_json | length == groups['all'] | length)
+          retries: 30
+          delay: 10
+          changed_when: false
+
+        - name: Clear upgrade flag in Nomad
+          ansible.builtin.command: nomad var purge system/upgrade
+          changed_when: true
+
+- name: Verify the cluster came back
+  hosts: all
+  any_errors_fatal: true
+  environment: *nomad_env
+  tasks:
+    # SubState: running = still working, exited = finished OK, failed = gave up.
+    - name: Wait for the gate to finish
+      when: inventory_hostname == leader_node
+      ansible.builtin.systemd_service:
+        name: nomad-gate.service
+      register: gate_state
+      until: gate_state.status.SubState in ['exited', 'failed']
+      failed_when: gate_state.status.SubState == 'failed'
+      retries: 120
+      delay: 10
+
+    - name: Check NAS and JuiceFS are mounted on every node
+      ansible.builtin.command: mountpoint -q {{ item }}
+      loop: ["{{ nas_mount_path }}", "{{ jfs_mount_path }}"]
+      register: mounts
+      until: mounts is succeeded
+      retries: 24
+      delay: 10
+      changed_when: false
+
+    - name: Check no allocation is stuck pending
+      when: inventory_hostname == leader_node
+      ansible.builtin.command: nomad operator api -X GET -filter 'ClientStatus == "pending"' /v1/allocations
+      register: pending_allocs
+      until: pending_allocs.rc == 0 and (pending_allocs.stdout | from_json | length == 0)
+      retries: 30
+      delay: 10
+      changed_when: false

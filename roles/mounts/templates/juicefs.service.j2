@@ -7,7 +7,7 @@ AssertPathIsDirectory={{ jfs_mount_path }}
 [Service]
 Type=exec
 TimeoutStartSec=30m
-TimeoutStopSec=60s
+TimeoutStopSec=10m
 Restart=on-failure
 RestartSec=5
 ExecStartPre=/usr/bin/bash -c 'for i in {1..300}; do valkey-cli -h {{ wireguard_ip }} -p 16379 ping &> /dev/null && exit 0; sleep 5; done; echo "valkey not ready" >&2; exit 1'
